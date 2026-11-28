@@ -55,6 +55,10 @@ PaperS3 自体は Google / OpenAI の認証情報を一切持ちません。
 1. `collector/config.example.toml` を `config.toml` にコピーし、CLI のパスと MQTT 設定を自分の環境に合わせます。
 2. `collector/collector.py` を実行します。5分ごとに Publish します。
 
+## サードパーティ素材
+
+本プロジェクトは、第三者のフォント（UDEV Gothic、JetBrains Mono。いずれも SIL Open Font License 1.1）と、ブランドロゴ（Google の「G」ロゴ、OpenAI のロゴ。いずれも各権利者の商標で、サービス識別のためにのみ使用）を使っています。詳細は [NOTICE.md](NOTICE.md) を参照してください。
+
 ## ライセンス
 
 MIT License — [LICENSE](LICENSE) を参照してください。

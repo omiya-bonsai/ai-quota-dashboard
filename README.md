@@ -55,6 +55,10 @@ The PaperS3 itself holds no Google or OpenAI credentials.
 1. Copy `collector/config.example.toml` to `config.toml` and adjust the CLI paths and MQTT settings.
 2. Run `collector/collector.py`. It publishes every 5 minutes.
 
+## Third-party assets
+
+This project uses third-party fonts (UDEV Gothic and JetBrains Mono, under the SIL Open Font License 1.1) and brand logos (the Google "G" logo and the OpenAI logo, trademarks of their respective owners, used only to identify the services). See [NOTICE.md](NOTICE.md) for details.
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).
