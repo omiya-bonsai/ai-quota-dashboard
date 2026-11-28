@@ -20,6 +20,8 @@ struct QuotaData {
   char mqtt_text[12];     // "MQTT OK" / "TEST DATA" / "STALE" / "WiFi NG" / "MQTT NG"
   char updated[22];       // "11-27 01:42"
   int battery;            // %
+  int batt_mv;            // バッテリー電圧 (mV)。-1 は未取得 (v13)
+  bool batt_alert;        // 充電アラート中か (フッター左下を反転表示する) (v13)
 };
 
 // Phase 1 のテストデータ (モック準拠の架空値)。実データ到着までの仮表示にのみ使う。
@@ -37,5 +39,7 @@ inline QuotaData sampleData() {
   snprintf(d.mqtt_text, sizeof(d.mqtt_text), "TEST DATA");
   snprintf(d.updated, sizeof(d.updated), "11-27 01:42");
   d.battery = 86;
+  d.batt_mv = 3980;
+  d.batt_alert = false;
   return d;
 }

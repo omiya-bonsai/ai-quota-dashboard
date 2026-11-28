@@ -33,6 +33,16 @@ static unsigned long lastAdvance = 0;       // 最後に自動遷移した時刻
 static unsigned long holdUntil = 0;         // タッチ後の停止期限 (0 = 停止していない)
 static unsigned long lastTapRelease = 0;    // 前回タップを離した時刻 (ダブルタップ判定用)
 static bool deskPresent = true;             // デスク在席か (未受信時は在席扱いで通常動作)
+static bool battAlert = false;              // 充電アラート中か (フッター左下の反転) (v13)
+static int lastChargeState = 0;             // 直近の charge_state_t 数値 (電源ログ用) (v13)
+static unsigned long lastPowerLog = 0;      // 最後に電源ログを書いた時刻 (v13)
+static int prevChargeState = -1;            // 前回の charge_state_t 数値 (遷移検出用) (v14)
+static bool alertBeeped = false;            // このアラート期間に要充電ビープを鳴らしたか (v14)
+static bool fullLatched = false;            // 充電完了を検出したか (v14)
+static bool fullBeeped = false;             // この完了期間に完了ビープを鳴らしたか (v14)
+static int beepRemain = 0;                  // ビープ残り回数 (v14)
+static unsigned long beepNextMs = 0;        // 次のビープ時刻 (v14)
+static uint16_t beepFreq = 2000;            // ビープ周波数 (v14)
 static unsigned long lastMinuteCheck = 0;
 static unsigned long lastMqttRetry = 0;
 static unsigned long pressStart = 0;
@@ -97,8 +107,48 @@ static void refreshHeaderAndStale() {
   }
 }
 
-static void redraw(bool forceFull = false) {
+// 電源状態を取り込み、充電アラートの開始・終了を判定する (v13)。
+// アラートは「充電していない状態で 3650mV 以下」で開始し、「充電開始または
+// 3850mV 以上」で終了する。幅を持たせ、境目での反転のちらつきを防ぐ。
+// 閾値は表示% 換算で約44% / 約69% にあたる (換算式: % = (mV-3300)/8)。
+static void samplePower() {
+  int mv = M5.Power.getBatteryVoltage();
+  auto cs = M5.Power.getChargeState();
+  lastChargeState = (int)cs;
+  bool charging = (cs == m5::charge_state_t::charging) ||
+                  (cs == m5::charge_state_t::full);
+  if (!charging && mv > 0 && mv <= 3650) battAlert = true;
+  else if (charging || mv >= 3850) battAlert = false;
+  // 充電完了の検出 (v14): PaperS3 の充電状態は CHG_STAT ピン由来で「満充電」が
+  // 返らないため、「充電中 → 非充電」への遷移が高電圧 (4100mV 以上) で起きたら
+  // 充電器が満充電で停止したとみなす。充電再開か 4050mV 以下への低下で解除する。
+  // 閾値は初期値で、電圧ログ検証 (12/3) の後に詰める。
+  int csInt = (int)cs;
+  if (prevChargeState == (int)m5::charge_state_t::charging &&
+      csInt == (int)m5::charge_state_t::not_charging && mv >= 4100) {
+    fullLatched = true;
+    Serial.printf("[pwr] charge full detected (%dmV)\n", mv);
+  }
+  if (charging || (mv > 0 && mv <= 4050)) {
+    fullLatched = false;
+    fullBeeped = false;
+  }
+  if (!battAlert) alertBeeped = false;
+  prevChargeState = csInt;
   view.battery = M5.Power.getBatteryLevel();
+  view.batt_mv = mv;
+  view.batt_alert = battAlert;
+}
+
+// ビープ開始 (v14)。実際の発音は loop() が非同期に処理する。
+static void startBeeps(uint16_t freq, int count) {
+  beepFreq = freq;
+  beepRemain = count;
+  beepNextMs = millis();
+}
+
+static void redraw(bool forceFull = false) {
+  samplePower();
   refreshHeaderAndStale();
   drawCount++;
   bool full = forceFull || (drawCount % 10 == 0);  // 10回に1回は全画面リフレッシュ (ゴースト対策)
@@ -201,7 +251,7 @@ void setup() {
   M5.Display.setRotation(DISPLAY_ROTATION);
   Serial.begin(115200);
   delay(300);
-  Serial.println("== AI Quota Dashboard v12 (history logging to microSD) ==");
+  Serial.println("== AI Quota Dashboard v14 (battery alert + beeps + power logging) ==");
   historyBegin();
   lastAdvance = millis();
 
@@ -291,6 +341,33 @@ void loop() {
   if (millis() - lastMinuteCheck > 60000) {
     lastMinuteCheck = millis();
     if (deskPresent && time(nullptr) > 1700000000) redraw();
+  }
+  // 電源ログを1分ごとに SD へ記録する (v13)。不在時も記録は続ける
+  // (電圧推移の検証が目的なので、描画しない間もサンプルを欠かさない)。
+  if (millis() - lastPowerLog > 60000) {
+    lastPowerLog = millis();
+    time_t now = time(nullptr);
+    if (now > 1700000000) {
+      samplePower();
+      powerLog(now, view.batt_mv, view.battery, lastChargeState);
+    }
+  }
+  // ビープ (v14): 在席中だけ鳴らす。各事象につき1回だけ (期間フラグで管理)。
+  // 不在の間に事象が起きていた場合は、復帰した時点で鳴らす。
+  if (deskPresent && battAlert && !alertBeeped) {
+    alertBeeped = true;
+    startBeeps(1760, 2);  // 要充電: やや低めを2回
+    Serial.println("[beep] need charge");
+  }
+  if (deskPresent && fullLatched && !fullBeeped) {
+    fullBeeped = true;
+    startBeeps(2637, 3);  // 充電完了: 高めを3回
+    Serial.println("[beep] charge full");
+  }
+  if (beepRemain > 0 && (long)(millis() - beepNextMs) >= 0) {
+    M5.Speaker.tone(beepFreq, 120);
+    beepRemain--;
+    beepNextMs = millis() + 220;
   }
   delay(20);
 }

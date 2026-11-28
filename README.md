@@ -27,6 +27,8 @@ The PaperS3 itself holds no Google or OpenAI credentials.
 - **Honest numbers** — remaining % is defined as 100% = unused, 0% = exhausted. Values the CLIs do not provide are shown as unavailable, never invented. A STALE indicator appears when data is older than 15 minutes
 - **Warning levels** — thresholds at 50 / 20 / 10 / 0% change how low values are emphasized
 - **E-paper care** — redraws happen only on change, with a full refresh every 10 draws to limit ghosting
+- **Logging to microSD** — received quota samples and the battery voltage (once a minute) are appended to monthly CSV files on the device's microSD card, as material for future usage recommendations
+- **Battery care** — the device cannot control its own charging, so it supports a manual plug-in routine instead: the footer battery area inverts when the voltage runs low, and the buzzer beeps (only while you are at your desk) when charging is needed and again when charging completes
 
 ## Hardware
 

@@ -98,9 +98,15 @@ inline void drawFooter(const QuotaData& q, int slideIdx) {
   d.drawFastVLine(D1, 870, 76, TFT_BLACK);
   d.drawFastVLine(D2, 870, 76, TFT_BLACK);
   // 左端 (0..D1): 上 = WiFi + MQTT、下 = バッテリー + %。いずれもセグメント中央揃え
+  // 充電アラート中 (v13) は左セグメント全体を黒地に反転し、白文字と反転アイコンで描く
+  if (q.batt_alert) {
+    d.fillRect(0, 857, D1, 103, TFT_BLACK);
+    d.setTextColor(TFT_WHITE, TFT_BLACK);
+  }
   int tw1 = (int)(strlen(q.mqtt_text) * 14 * 0.9f + 0.5f);
   int x1 = (D1 - (26 + 6 + tw1)) / 2;
-  d.drawPng(ICON_WIFI, ICON_WIFI_LEN, x1, 874);
+  if (q.batt_alert) d.drawPng(ICON_WIFI_INV, ICON_WIFI_INV_LEN, x1, 874);
+  else d.drawPng(ICON_WIFI, ICON_WIFI_LEN, x1, 874);
   textJB(x1 + 32, 872, TL_DATUM, q.mqtt_text, &JBM_Bold12pt7b, 0.9f);
   int cells = (q.battery * 4 + 50) / 100;
   if (cells < 0) cells = 0;
@@ -109,8 +115,10 @@ inline void drawFooter(const QuotaData& q, int slideIdx) {
   snprintf(bp, sizeof(bp), "%d%%", q.battery);
   int tw2 = (int)(strlen(bp) * 14 * 0.9f + 0.5f);
   int x2 = (D1 - (46 + 8 + tw2)) / 2;  // バッテリーアイコン実寸は 46x24
-  d.drawPng(ICON_BATTERY[cells], ICON_BATTERY_LEN[cells], x2, 912);
+  if (q.batt_alert) d.drawPng(ICON_BATTERY_INV[cells], ICON_BATTERY_INV_LEN[cells], x2, 912);
+  else d.drawPng(ICON_BATTERY[cells], ICON_BATTERY_LEN[cells], x2, 912);
   textJB(x2 + 54, 906, TL_DATUM, bp, &JBM_Bold12pt7b, 0.9f);
+  if (q.batt_alert) d.setTextColor(TFT_BLACK, TFT_WHITE);
   // 中央 (D1..D2): 上 = 日付 (西暦なし)、下 = 更新 or スライド番号。中央揃え
   int dw = (int)(strlen(q.header_date) * 14 * 0.85f + 0.5f);
   textJB(D1 + (D2 - D1 - dw) / 2, 872, TL_DATUM, q.header_date, &JBM_Bold12pt7b, 0.85f);
