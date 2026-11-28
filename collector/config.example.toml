@@ -1,0 +1,13 @@
+# AI Quota Collector 設定サンプル (コピーして config.toml とし、実値を入れる)
+# 認証情報そのものはここに書かない。MQTT に認証が必要な場合は user のみ記入し、
+# password は環境変数等での管理を検討すること (Phase 3 で確定)。
+
+# agy_path は自分の環境の絶対パスに書き換える (例: /Users/YOUR_USERNAME/.local/bin/agy)
+agy_path = "/Users/YOUR_USERNAME/.local/bin/agy"
+codex_path = "codex"
+agy_group = "Gemini Models"
+
+mqtt_host = "127.0.0.1"
+mqtt_port = 1883
+mqtt_user = ""
+mqtt_password = ""

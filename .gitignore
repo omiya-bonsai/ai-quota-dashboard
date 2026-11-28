@@ -1,0 +1,24 @@
+# 認証情報を含む実設定 (絶対に含めない)
+config.h
+collector/config.toml
+
+# ビルド成果物 (再生成可能。ハッシュは reports/BUILD_REPORT.md に記録)
+build/
+out/
+*.bin
+*.elf
+*.map
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# macOS / Samba の付随ファイル
+.DS_Store
+._*
+
+# 一時ファイル
+*.tgz
+*.tmp

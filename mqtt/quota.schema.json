@@ -1,0 +1,92 @@
+{
+ "$defs": {
+  "window": {
+   "description": "CLIがその枠を提供しない場合は null (= N/A)。推測で補完しない",
+   "properties": {
+    "remaining_percent": {
+     "description": "100=未消費, 0=使い切り。不明は null",
+     "maximum": 100,
+     "minimum": 0,
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "reset_at": {
+     "description": "次回回復予定 (JST付き)。不明は null",
+     "format": "date-time",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "remaining_percent",
+    "reset_at"
+   ],
+   "type": [
+    "object",
+    "null"
+   ]
+  }
+ },
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "properties": {
+  "limits": {
+   "properties": {
+    "5h": {
+     "$ref": "#/$defs/window"
+    },
+    "weekly": {
+     "$ref": "#/$defs/window"
+    }
+   },
+   "type": "object"
+  },
+  "observed_at": {
+   "description": "JST(+09:00)付きISO 8601",
+   "format": "date-time",
+   "type": "string"
+  },
+  "provider": {
+   "enum": [
+    "agy",
+    "codex"
+   ]
+  },
+  "quota_group": {
+   "description": "agyのモデルグループ名。codexでは null",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "schema_version": {
+   "const": 1
+  },
+  "status": {
+   "description": "正常データと取得失敗ステータスは別トピック/別フィールドで保持し互いを破壊しない (設計: DESIGN.md)",
+   "enum": [
+    "ok",
+    "exhausted",
+    "not_started",
+    "not_provided",
+    "reset_unknown",
+    "auth_error",
+    "comm_error",
+    "schema_error",
+    "stale"
+   ]
+  }
+ },
+ "required": [
+  "schema_version",
+  "provider",
+  "observed_at",
+  "status",
+  "limits"
+ ],
+ "title": "AI Quota v1 (topics: ai/quota/v1/agy, ai/quota/v1/codex, ai/quota/v1/collector/status)",
+ "type": "object"
+}
